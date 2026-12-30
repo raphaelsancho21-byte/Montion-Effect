@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 const root = process.argv[2] || "opencut-classic";
 function edit(path, fn) {
  const file=root+"/"+path, before=readFileSync(file,"utf8"), after=fn(before);
- if(after===before) throw new Error("Patch anchor not found: "+path);
+ if(after===before) { console.log("Already patched: "+path); return; }
  writeFileSync(file,after);
 }
 function replace(s,a,b){if(!s.includes(a))throw new Error("Missing anchor: "+a);return s.replace(a,b);}
@@ -30,7 +30,7 @@ edit("apps/web/src/services/renderer/resolve.ts",s=>{
  s=replace(s,"\tconst opacity = resolveOpacityAtTime({",`\tlet motionBlur = 0;
  for (const motion of params.motionZoom ?? []) {
   if (context.time < motion.start || context.time > motion.start + motion.duration) continue;
-  const z = motionZoomAt(motion.params, context.time, motion.start, motion.duration);
+  const z = motionZoomAt(motion.params, context.time / 1000000, motion.start / 1000000, motion.duration / 1000000);
   transform.scaleX *= z.scale;
   transform.scaleY *= z.scale;
   transform.position.x = z.centerX + (transform.position.x - z.centerX) * z.scale;
