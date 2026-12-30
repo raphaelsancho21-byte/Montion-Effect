@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Effect — Zoom In/Out</title>
+<style>body{font:16px system-ui;background:#101312;color:#eef5ef;max-width:900px;margin:auto;padding:24px}button,input,select{font:inherit;padding:8px;margin:6px}canvas{display:block;max-width:100%;max-height:65vh;margin:20px auto;background:#000}label{display:block}small{color:#b7c9bb}</style>
+<h1>Motion Effect — Zoom In/Out</h1>
+<p>Prévia local do zoom inspirado no tutorial. Escolha um vídeo e clique no rosto para definir o ponto de foco.</p>
+<input id="file" type="file" accept="video/*">
+<label>Direção <select id="direction"><option value="in">Zoom In</option><option value="out">Zoom Out</option></select></label>
+<label>Duração (segundos) <input id="duration" type="number" min=".1" max="5" step=".05" value=".5"></label>
+<label>Zoom máximo <input id="zoom" type="number" min="1" max="5" step=".1" value="2"></label>
+<label>Curva <select id="curve"><option value="smooth">Suave (ease in/out)</option><option value="linear">Linear</option><option value="fast">Entrada rápida</option></select></label>
+<button id="play">Reproduzir prévia</button><button id="export">Exportar WebM</button>
+<canvas id="canvas" width="720" height="1280"></canvas><small id="status">Nenhum arquivo é enviado à internet. O áudio é incluído quando o navegador permite.</small>
+<video id="video" playsinline hidden></video>
+<script>
+const $=id=>document.getElementById(id), v=$('video'), c=$('canvas'), ctx=c.getContext('2d');let ax=.5,ay=.5,loaded=false,busy=false,raf;
+$('file').onchange=()=>{if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL($('file').files[0]);v.onloadedmetadata=()=>{c.width=v.videoWidth;c.height=v.videoHeight;loaded=true;draw(0);$('status').textContent='Vídeo carregado. Clique na prévia para escolher o centro.'}};
+c.onclick=e=>{const r=c.getBoundingClientRect();ax=(e.clientX-r.left)/r.width;ay=(e.clientY-r.top)/r.height;draw($('direction').value==='out'?1:0)};
+function draw(t){const zmax=Math.max(1,Number($('zoom').value)||2);let p=Math.max(0,Math.min(1,t));if($('curve').value==='smooth')p=p*p*(3-2*p);if($('curve').value==='fast')p=1-Math.pow(1-p,3);if($('direction').value==='out')p=1-p;const z=1+(zmax-1)*p;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(v,ax*c.width*(1-z),ay*c.height*(1-z),c.width*z,c.height*z)}
+async function run(exporting){if(!loaded||busy)return;busy=true;let stream,rec,chunks=[];try{const d=Math.max(.1,Number($('duration').value)||.5);v.pause();v.currentTime=0;await new Promise(r=>{if(v.readyState>=2)r();else v.onseeked=r});draw(0);if(exporting){stream=c.captureStream(30);if(v.captureStream){for(const track of v.captureStream().getAudioTracks())stream.addTrack(track)}rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.start()}await v.play();const start=performance.now();await new Promise(resolve=>{function frame(now){const t=Math.min((now-start)/1000/d,1);draw(t);if(t<1&& !v.ended)raf=requestAnimationFrame(frame);else resolve()}raf=requestAnimationFrame(frame)});v.pause();if(rec){await new Promise(r=>{rec.onstop=r;rec.stop()});const url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));const a=document.createElement('a');a.href=url;a.download='motion-zoom.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);stream.getTracks().forEach(t=>t.stop())}}catch(e){$('status').textContent='Não foi possível reproduzir/exportar: '+e.message}finally{busy=false}}
+$('play').onclick=()=>run(false);$('export').onclick=()=>run(true);
+</script></html>
