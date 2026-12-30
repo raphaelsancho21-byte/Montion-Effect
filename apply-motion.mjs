@@ -38,9 +38,10 @@ edit("apps/web/src/services/renderer/resolve.ts",s=>{
   motionBlur = Math.max(motionBlur, z.blur);
  }
  const opacity = resolveOpacityAtTime({`);
+ s=replace(s,"\t\teffectPasses: resolveEffectPassGroups({","\t\teffectPasses: [...resolveEffectPassGroups({");
  const old="\t\t\theight: effectHeight,\n\t\t}),";
  return replace(s,old,`\t\t\theight: effectHeight,
   }),
-  ...(motionBlur > 0 ? [[...buildGaussianBlurPasses({sigmaX:motionBlur/5,sigmaY:motionBlur/5})]] : []),`);
+  ...(motionBlur > 0 ? [buildGaussianBlurPasses({sigmaX:motionBlur/5,sigmaY:motionBlur/5})] : [])],`);
 });
 console.log("Motion Zoom overlay applied.");
