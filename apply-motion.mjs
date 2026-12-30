@@ -30,7 +30,7 @@ edit("apps/web/src/services/renderer/resolve.ts",s=>{
  s=replace(s,"\tconst opacity = resolveOpacityAtTime({",`\tlet motionBlur = 0;
  for (const motion of params.motionZoom ?? []) {
   if (context.time < motion.start || context.time > motion.start + motion.duration) continue;
-  const z = motionZoomAt(motion.params, context.time / 1000000, motion.start / 1000000, motion.duration / 1000000);
+  const z = motionZoomAt(motion.params, context.time / 120000, motion.start / 120000, motion.duration / 120000);
   transform.scaleX *= z.scale;
   transform.scaleY *= z.scale;
   transform.position.x = z.centerX + (transform.position.x - z.centerX) * z.scale;
